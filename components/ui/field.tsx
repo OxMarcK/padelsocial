@@ -5,6 +5,7 @@ export function Field({
   required,
   placeholder,
   defaultValue,
+  hint,
 }: {
   label: string;
   name: string;
@@ -12,6 +13,7 @@ export function Field({
   required?: boolean;
   placeholder?: string;
   defaultValue?: string | number;
+  hint?: string;
 }) {
   return (
     <label className="flex flex-col gap-1.5">
@@ -24,6 +26,7 @@ export function Field({
         defaultValue={defaultValue}
         className="h-12 rounded-[14px] border border-mint-net/25 bg-mint-bg-2 px-4 text-[#0E2318] placeholder:text-mint-ink-muted/50"
       />
+      {hint ? <span className="text-xs text-mint-ink-muted">{hint}</span> : null}
     </label>
   );
 }

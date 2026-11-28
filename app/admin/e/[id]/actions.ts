@@ -102,8 +102,17 @@ export async function updateScheduleConfig(eventId: string, formData: FormData) 
     pauzeAfterPoulefaseMinutes: Number(formData.get("pauzeAfterPoulefaseMinutes") ?? 5),
     pauzeAfterKwartfinaleMinutes: Number(formData.get("pauzeAfterKwartfinaleMinutes") ?? 3),
     pauzeAfterHalveFinaleMinutes: Number(formData.get("pauzeAfterHalveFinaleMinutes") ?? 3),
+    pauzeBetweenFinalesMinutes: parseOptionalMinutes(formData.get("pauzeBetweenFinalesMinutes")),
   });
   revalidatePath(path(eventId));
+}
+
+/** Leeg veld = null (troostfinale en finale tegelijk); een getal, ook 0, = na elkaar. */
+function parseOptionalMinutes(value: FormDataEntryValue | null): number | null {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "") return null;
+  const minutes = Number(text);
+  return Number.isFinite(minutes) && minutes >= 0 ? minutes : null;
 }
 
 export async function deleteEvent(eventId: string) {
@@ -170,6 +179,7 @@ export async function duplicateEvent(eventId: string, formData: FormData) {
     pauzeAfterPoulefaseMinutes: source.schedule.pauzeAfterPoulefaseMinutes,
     pauzeAfterKwartfinaleMinutes: source.schedule.pauzeAfterKwartfinaleMinutes,
     pauzeAfterHalveFinaleMinutes: source.schedule.pauzeAfterHalveFinaleMinutes,
+    pauzeBetweenFinalesMinutes: source.schedule.pauzeBetweenFinalesMinutes,
   });
 
   const teams = await repo.listTeams(eventId);

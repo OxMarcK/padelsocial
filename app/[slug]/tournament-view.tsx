@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { repo } from "@/lib/data";
 import { groupStandingsByPoule } from "@/lib/standings";
-import { computeSchedule, phaseIndicatorData, type PhaseWindow } from "@/lib/schedule";
+import { computeSchedule, finalesSubWindows, phaseIndicatorData, type PhaseWindow } from "@/lib/schedule";
 import { generatePouleSchedule, playedCourts } from "@/lib/poule-scheduler";
 import { top8RankingFromMatches } from "@/lib/ranking-from-matches";
 import { buildMatchVideoRows } from "@/lib/match-video";
@@ -269,6 +269,7 @@ async function ResultsView({
     pouleStartsAt: windows.find((w) => w.status === "poulefase")!.startsAt,
     pouleChangeoverMinutes: event.schedule.pouleChangeoverMinutes,
     windows,
+    finalesSplit: finalesSubWindows(event, windows),
   });
 
   return (

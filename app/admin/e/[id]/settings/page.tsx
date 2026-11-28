@@ -80,6 +80,14 @@ export default async function AdminEventSettingsPage({ params }: { params: { id:
             defaultValue={event.schedule.pauzeAfterHalveFinaleMinutes}
             required
           />
+          <Field
+            label="Pauze tussen troostfinale en finale"
+            name="pauzeBetweenFinalesMinutes"
+            type="number"
+            defaultValue={event.schedule.pauzeBetweenFinalesMinutes ?? ""}
+            placeholder="Leeg = tegelijk"
+            hint="Leeg laten als ze tegelijk spelen. Vul je een getal in (ook 0), dan speelt eerst de troostfinale en daarna de finale."
+          />
           <ActionFormError />
           <SaveButton label="Wisseltijden opslaan" />
         </ActionForm>

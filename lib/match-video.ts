@@ -1,5 +1,5 @@
 import type { Match, MatchPhase } from "./types";
-import type { PhaseWindow } from "./schedule";
+import type { PhaseWindow, finalesSubWindows } from "./schedule";
 import { fmtTime, pouleRoundWindow } from "./schedule";
 
 export interface MatchVideoRow {
@@ -44,11 +44,13 @@ export function buildMatchVideoRows(
     pouleChangeoverMinutes: number;
     /** Full computeSchedule(event, realRoundsCount) result — needed to place bracket-round matches on the clock. */
     windows: PhaseWindow[];
+    /** finalesSubWindows(event, windows): troostfinale en finale na elkaar, elk met een eigen tijd. */
+    finalesSplit?: ReturnType<typeof finalesSubWindows>;
     /** Given, the accent (W/V/G) is judged from this team's side. Score stays in title order ("A vs B" → "scoreA-scoreB"). */
     perspectiveTeamId?: string;
   }
 ): MatchVideoRow[] {
-  const { teamNameById, pouleStartsAt, pouleChangeoverMinutes, windows, perspectiveTeamId } = options;
+  const { teamNameById, pouleStartsAt, pouleChangeoverMinutes, windows, finalesSplit, perspectiveTeamId } = options;
 
   return matches
     .filter((m): m is Match & { videoUrl: string; teamAId: string; teamBId: string; scoreA: number; scoreB: number } =>
@@ -63,7 +65,11 @@ export function buildMatchVideoRows(
       const startsAt =
         m.phase === "poule"
           ? pouleRoundWindow(pouleStartsAt, m.roundNumber, pouleChangeoverMinutes).startsAt
-          : windows.find((w) => w.status === `finale_ronde_${m.roundNumber}`)?.startsAt ?? null;
+          : finalesSplit && m.phase === "troostfinale"
+            ? finalesSplit.troostfinale.startsAt
+            : finalesSplit && m.phase === "grote_finale"
+              ? finalesSplit.groteFinale.startsAt
+              : windows.find((w) => w.status === `finale_ronde_${m.roundNumber}`)?.startsAt ?? null;
       const subtitle = startsAt ? `Baan ${m.courtNumber} · ${fmtTime(startsAt)}` : `Baan ${m.courtNumber}`;
 
       // Score follows the title's "A vs B" order; flipping it to the team's

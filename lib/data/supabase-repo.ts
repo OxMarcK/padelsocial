@@ -36,6 +36,8 @@ function mapEvent(row: any): PadelEvent {
       pauzeAfterPoulefaseMinutes: row.pauze_after_poulefase_minutes,
       pauzeAfterKwartfinaleMinutes: row.pauze_after_kwartfinale_minutes,
       pauzeAfterHalveFinaleMinutes: row.pauze_after_halve_finale_minutes,
+      // ?? null: blijft werken zolang migratie 0011 nog niet gedraaid is.
+      pauzeBetweenFinalesMinutes: row.pauze_between_finales_minutes ?? null,
     },
     currentPouleRound: row.current_poule_round,
     hidden: row.hidden ?? false,
@@ -227,6 +229,7 @@ export const supabaseRepo: DataRepo = {
     if (patch.pauzeAfterPoulefaseMinutes !== undefined) update.pauze_after_poulefase_minutes = patch.pauzeAfterPoulefaseMinutes;
     if (patch.pauzeAfterKwartfinaleMinutes !== undefined) update.pauze_after_kwartfinale_minutes = patch.pauzeAfterKwartfinaleMinutes;
     if (patch.pauzeAfterHalveFinaleMinutes !== undefined) update.pauze_after_halve_finale_minutes = patch.pauzeAfterHalveFinaleMinutes;
+    if (patch.pauzeBetweenFinalesMinutes !== undefined) update.pauze_between_finales_minutes = patch.pauzeBetweenFinalesMinutes;
     const { data, error } = await client.from("events").update(update).eq("id", id).select().single();
     if (error) raise(error);
     return mapEvent(data);
