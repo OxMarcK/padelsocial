@@ -3,6 +3,7 @@ import { generatePouleSchedule } from "../poule-scheduler";
 import { resolveBracketMatches, resolveTop8, computeTop8Ranking, type MatchResult } from "../bracket-engine";
 import { computeStandings } from "../standings";
 import { nextStatus, prevStatus } from "../phases";
+import { finalesSequential } from "../schedule";
 import type { Match, PadelEvent, Placement, Poule, PouleLabel, Team } from "../types";
 import type { CreateEventInput, DataRepo, NewTeamInput, Top8State } from "./repo";
 import { supabaseAdmin } from "./supabase/admin";
@@ -138,8 +139,8 @@ async function synthesizeBracketMatches(client: ReturnType<typeof supabaseAdmin>
   const top8 = await fetchTop8(client, eventId);
   if (!top8) return [];
 
-  const bracketResults = await fetchBracketResults(client, eventId);
-  const resolvedBracket = resolveBracketMatches(top8.top8, bracketResults);
+  const [bracketResults, event] = await Promise.all([fetchBracketResults(client, eventId), fetchEvent(client, eventId)]);
+  const resolvedBracket = resolveBracketMatches(top8.top8, bracketResults, { finalesSequential: finalesSequential(event) });
   const bracketMatches = resolvedBracket.map((m) => ({
     id: `${eventId}:bracket:${m.id}`,
     eventId,

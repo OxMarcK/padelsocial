@@ -323,3 +323,19 @@ describe("freePlayCourts", () => {
     expect(freePlayCourts(2, 5, [2, 3, 4, 5])).toEqual([2, 3]);
   });
 });
+
+describe("finales na elkaar op één baan", () => {
+  it("zet troostfinale en finale allebei op baan 2", () => {
+    const seeds = { seeds: ["a", "b", "c", "d", "e", "f", "g", "h"] } as unknown as Parameters<typeof resolveBracketMatches>[0];
+    const seq = resolveBracketMatches(seeds, {}, { finalesSequential: true });
+    expect(seq.filter((m) => m.round === 3).map((m) => m.court)).toEqual([2, 2]);
+    expect(seq.filter((m) => m.round === 1).map((m) => m.court)).toEqual([2, 3, 4, 5]);
+    const together = resolveBracketMatches(seeds, {});
+    expect(together.filter((m) => m.round === 3).map((m) => m.court)).toEqual([4, 5]);
+  });
+
+  it("laat baan 3-5 vrij spelen tijdens de finales", () => {
+    expect(freePlayCourts(3, 5, [2, 3, 4, 5], true)).toEqual([3, 4, 5]);
+    expect(freePlayCourts(3, 5, [2, 3, 4, 5])).toEqual([2, 3]);
+  });
+});
