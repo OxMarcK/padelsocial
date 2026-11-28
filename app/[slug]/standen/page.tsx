@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { repo } from "@/lib/data";
 import { groupStandingsByPoule } from "@/lib/standings";
 import { resolveBracketMatches, resolveTop8, type PouleStandingsInput } from "@/lib/bracket-engine";
+import { finalesSequential } from "@/lib/schedule";
 import { PoulesTab } from "./poules-tab";
 import { BracketTab } from "./bracket-tab";
 import { EventNav } from "@/components/mint/event-nav";
@@ -38,7 +39,7 @@ export default async function StandenPage({
       bracketResults[m.bracketMatchId] = { scoreA: m.scoreA, scoreB: m.scoreB };
     }
   }
-  const resolvedBracket = top8State ? resolveBracketMatches(top8State.top8, bracketResults) : [];
+  const resolvedBracket = top8State ? resolveBracketMatches(top8State.top8, bracketResults, { finalesSequential: finalesSequential(event) }) : [];
 
   return (
     <EventShell title="Standen">

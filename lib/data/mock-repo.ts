@@ -2,6 +2,7 @@ import { generatePouleSchedule } from "../poule-scheduler";
 import { resolveBracketMatches, resolveTop8, computeTop8Ranking, type MatchResult } from "../bracket-engine";
 import { computeStandings } from "../standings";
 import { nextStatus, prevStatus } from "../phases";
+import { finalesSequential } from "../schedule";
 import type { Match, PadelEvent, Placement, Poule, PouleLabel, PublicPlayer, Team } from "../types";
 import type { CreateEventInput, DataRepo, NewTeamInput, Top8State } from "./repo";
 
@@ -84,7 +85,7 @@ function standingsByPoule(eventId: string): Map<PouleLabel, ReturnType<typeof co
 function synthesizeBracketMatches(eventId: string): Match[] {
   const state = bracketStateFor(eventId);
   if (!state.top8) return [];
-  const resolved = resolveBracketMatches(state.top8.top8, state.results);
+  const resolved = resolveBracketMatches(state.top8.top8, state.results, { finalesSequential: finalesSequential(requireEvent(eventId)) });
   return resolved.map((m) => {
     const id = `${eventId}:bracket:${m.id}`;
     return {

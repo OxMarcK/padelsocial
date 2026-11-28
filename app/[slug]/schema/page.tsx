@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { repo } from "@/lib/data";
 import { generatePouleSchedule, playedCourts } from "@/lib/poule-scheduler";
-import { computeSchedule, finalesSubWindows, pouleRoundWindow, fmtTime, type PhaseWindow } from "@/lib/schedule";
+import { computeSchedule, finalesSequential, finalesSubWindows, pouleRoundWindow, fmtTime, type PhaseWindow } from "@/lib/schedule";
 import { PHASE_META } from "@/lib/phases";
-import { BRACKET_DEFINITION, crossoverSeedLabels, resolveBracketMatches, type ResolvedBracketMatch, type TeamSource } from "@/lib/bracket-engine";
+import { BRACKET_DEFINITION, bracketCourt, crossoverSeedLabels, resolveBracketMatches, type ResolvedBracketMatch, type TeamSource } from "@/lib/bracket-engine";
 import { Logo } from "@/components/logo";
 import { fmtDateLong } from "@/lib/share-metadata";
 
@@ -149,7 +149,10 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
   });
   const courtNumbers = playedCourts(schedule, event.courts);
   const seedLabels = crossoverSeedLabels(poules.map((p) => p.label));
-  const bracketDefById = Object.fromEntries(BRACKET_DEFINITION.map((d) => [d.id, d]));
+  // Baan per wedstrijd zoals die echt gespeeld wordt (finales na elkaar: allebei op dezelfde baan).
+  const bracketDefById = Object.fromEntries(
+    BRACKET_DEFINITION.map((d) => [d.id, { ...d, court: bracketCourt(d.round, d.court, finalesSequential(event)) }])
+  );
 
   // Once the top-8 is published, show the actual team names instead of the
   // generic "Seed N"/"Winnaar KF1" placeholders — same source the Standen
@@ -161,7 +164,9 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
     }
   }
   const resolvedById: Record<string, ResolvedBracketMatch> = top8State
-    ? Object.fromEntries(resolveBracketMatches(top8State.top8, bracketResults).map((m) => [m.id, m]))
+    ? Object.fromEntries(
+        resolveBracketMatches(top8State.top8, bracketResults, { finalesSequential: finalesSequential(event) }).map((m) => [m.id, m])
+      )
     : {};
 
   function describeSlot(defId: string, source: TeamSource, side: "A" | "B"): string {

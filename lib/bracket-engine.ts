@@ -68,6 +68,14 @@ export const BRACKET_ROUND_COURTS: Record<1 | 2 | 3, number[]> = {
   3: [4, 5],
 };
 
+/** Troostfinale en finale na elkaar: allebei op deze baan (die van KF1), in plaats van baan 5 en 4. */
+export const SEQUENTIAL_FINALES_COURT = 2;
+
+/** The court a bracket match is played on — the definition's, except the finales when they're played one after the other. */
+export function bracketCourt(round: 1 | 2 | 3, defaultCourt: number, finalesSequential: boolean): number {
+  return round === 3 && finalesSequential ? SEQUENTIAL_FINALES_COURT : defaultCourt;
+}
+
 /**
  * The courts in a bracket round with no tracked match — for rendering "Vrij
  * te spelen" placeholders. `bookedCourts` narrows that to courts the event
@@ -75,8 +83,8 @@ export const BRACKET_ROUND_COURTS: Record<1 | 2 | 3, number[]> = {
  * booked and the alternating poule schedule runs on 2-5), offering it for
  * free play would send players onto someone else's court.
  */
-export function freePlayCourts(round: 1 | 2 | 3, totalCourts: number, bookedCourts?: number[]): number[] {
-  const tracked = new Set(BRACKET_ROUND_COURTS[round]);
+export function freePlayCourts(round: 1 | 2 | 3, totalCourts: number, bookedCourts?: number[], finalesSequential = false): number[] {
+  const tracked = new Set(round === 3 && finalesSequential ? [SEQUENTIAL_FINALES_COURT] : BRACKET_ROUND_COURTS[round]);
   const booked = bookedCourts && bookedCourts.length > 0 ? new Set(bookedCourts) : null;
   return Array.from({ length: totalCourts }, (_, i) => i + 1).filter((c) => !tracked.has(c) && (!booked || booked.has(c)));
 }
@@ -103,7 +111,8 @@ export interface ResolvedBracketMatch {
 /** Walks BRACKET_DEFINITION in (already topological) order, filling in team ids as far as recorded results allow. */
 export function resolveBracketMatches(
   seeds: Top8Resolution,
-  results: Partial<Record<string, MatchResult>>
+  results: Partial<Record<string, MatchResult>>,
+  options: { finalesSequential?: boolean } = {}
 ): ResolvedBracketMatch[] {
   const byId = new Map<string, ResolvedBracketMatch>();
 
@@ -131,7 +140,8 @@ export function resolveBracketMatches(
         loserId = teamAId;
       }
     }
-    byId.set(def.id, { id: def.id, round: def.round, court: def.court, label: def.label, phase: def.phase, teamAId, teamBId, scoreA, scoreB, winnerId, loserId });
+    const court = bracketCourt(def.round, def.court, options.finalesSequential ?? false);
+    byId.set(def.id, { id: def.id, round: def.round, court, label: def.label, phase: def.phase, teamAId, teamBId, scoreA, scoreB, winnerId, loserId });
   }
 
   return BRACKET_DEFINITION.map((d) => byId.get(d.id)!);
