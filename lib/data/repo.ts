@@ -45,6 +45,7 @@ export interface DataRepo {
       pauzeAfterPoulefaseMinutes?: number;
       pauzeAfterKwartfinaleMinutes?: number;
       pauzeAfterHalveFinaleMinutes?: number;
+      pauzeBetweenFinalesMinutes?: number | null;
     }
   ): Promise<PadelEvent>;
   deleteEvent(id: string): Promise<void>;

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { repo } from "@/lib/data";
 import { generatePouleSchedule, playedCourts } from "@/lib/poule-scheduler";
-import { computeSchedule, pouleRoundWindow, fmtTime, type PhaseWindow } from "@/lib/schedule";
+import { computeSchedule, finalesSubWindows, pouleRoundWindow, fmtTime, type PhaseWindow } from "@/lib/schedule";
 import { PHASE_META } from "@/lib/phases";
 import { BRACKET_DEFINITION, crossoverSeedLabels, resolveBracketMatches, type ResolvedBracketMatch, type TeamSource } from "@/lib/bracket-engine";
 import { Logo } from "@/components/logo";
@@ -135,6 +135,18 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
   const schedule = generatePouleSchedule(poules.map((p) => ({ label: p.label, teamIds: p.teamIds })), event.courts);
   const windows = computeSchedule(event, schedule.roundsCount || 1);
   const pouleStartsAt = windows.find((w) => w.status === "poulefase")!.startsAt;
+  // Troostfinale en finale na elkaar: twee rijen, elk met een eigen tijd.
+  const finalesSplit = finalesSubWindows(event, windows);
+  const knockoutGroups = KNOCKOUT_GROUPS.flatMap((group) => {
+    if (group.round === 3 && finalesSplit) {
+      return [
+        { title: "Troostfinale", ids: ["BRONZE"], ...finalesSplit.troostfinale },
+        { title: "Grote finale", ids: ["GRAND"], ...finalesSplit.groteFinale },
+      ];
+    }
+    const window = windows.find((w) => w.status === `finale_ronde_${group.round}`);
+    return [{ title: group.title, ids: group.ids, startsAt: window?.startsAt ?? null, endsAt: window?.endsAt ?? null }];
+  });
   const courtNumbers = playedCourts(schedule, event.courts);
   const seedLabels = crossoverSeedLabels(poules.map((p) => p.label));
   const bracketDefById = Object.fromEntries(BRACKET_DEFINITION.map((d) => [d.id, d]));
@@ -198,12 +210,11 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
                 teams: `${teamNameById[m.teamAId] ?? "?"} – ${teamNameById[m.teamBId] ?? "?"}`,
               })),
           }))}
-          knockout={KNOCKOUT_GROUPS.map((group) => {
-            const window = windows.find((w) => w.status === `finale_ronde_${group.round}`);
+          knockout={knockoutGroups.map((group) => {
             return {
               title: group.title,
-              startsAt: window?.startsAt ?? null,
-              endsAt: window?.endsAt ?? null,
+              startsAt: group.startsAt,
+              endsAt: group.endsAt,
               matches: group.ids
                 .map((id) => bracketDefById[id])
                 .filter((def): def is NonNullable<typeof def> => Boolean(def))
@@ -314,8 +325,7 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
               </tr>
             </thead>
             <tbody>
-              {KNOCKOUT_GROUPS.map((group) => {
-                const window = windows.find((w) => w.status === `finale_ronde_${group.round}`);
+              {knockoutGroups.map((group) => {
                 const defsByCourt = Object.fromEntries(
                   group.ids
                     .map((id) => bracketDefById[id])
@@ -326,9 +336,9 @@ export default async function SchemaPage({ params }: { params: { slug: string } 
                   <tr key={group.title} className="border-b border-mint-net/10 last:border-b-0">
                     <td className="px-4 py-2.5 align-middle">
                       <div className="font-mint text-lg font-bold text-mint-ink">{group.title}</div>
-                      {window ? (
+                      {group.startsAt && group.endsAt ? (
                         <div className="text-xs tabular-nums text-mint-ink-muted">
-                          {fmtTime(window.startsAt)}–{fmtTime(window.endsAt!)}
+                          {fmtTime(group.startsAt)}–{fmtTime(group.endsAt)}
                         </div>
                       ) : null}
                     </td>

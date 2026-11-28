@@ -1,4 +1,4 @@
-import type { EventStatus, PadelEvent } from "./types";
+import type { EventStatus, MatchPhase, PadelEvent } from "./types";
 import { PHASE_META, PHASE_ORDER } from "./phases";
 
 export interface PhaseWindow {
@@ -113,7 +113,12 @@ export function computeSchedule(event: PadelEvent, pouleRoundsCount: number): Ph
       continue;
     }
     const pauzeField = PAUZE_DURATION_FIELD[status];
-    const durationMinutes = pauzeField ? event.schedule[pauzeField] : PHASE_META[status].durationMinutes;
+    const durationMinutes =
+      status === "finale_ronde_3" && finalesSequential(event)
+        ? 2 * FINALE_MATCH_MINUTES + (event.schedule.pauzeBetweenFinalesMinutes ?? 0)
+        : pauzeField
+          ? (event.schedule[pauzeField] as number)
+          : PHASE_META[status].durationMinutes;
     if (durationMinutes) {
       const endsAt = new Date(cursor.getTime() + durationMinutes * 60_000);
       windows.push({ status, startsAt: cursor, endsAt });
@@ -123,6 +128,47 @@ export function computeSchedule(event: PadelEvent, pouleRoundsCount: number): Ph
     }
   }
   return windows;
+}
+
+/** Length of one knock-out match (kwartfinale, halve finale, troostfinale or grote finale). */
+const FINALE_MATCH_MINUTES = 20;
+
+/** Troostfinale en grote finale na elkaar (in plaats van tegelijk) binnen de Finales-fase. */
+export function finalesSequential(event: PadelEvent): boolean {
+  return event.schedule.pauzeBetweenFinalesMinutes !== null;
+}
+
+/**
+ * When the troostfinale and grote finale are played one after the other, the
+ * Finales window is split: troostfinale first, then the pauze, then the grote
+ * finale. null when they're played at the same time (one shared window).
+ */
+export function finalesSubWindows(
+  event: PadelEvent,
+  windows: PhaseWindow[]
+): { troostfinale: { startsAt: Date; endsAt: Date }; groteFinale: { startsAt: Date; endsAt: Date } } | null {
+  if (!finalesSequential(event)) return null;
+  const finales = windows.find((w) => w.status === "finale_ronde_3");
+  if (!finales) return null;
+  const troostEnd = new Date(finales.startsAt.getTime() + FINALE_MATCH_MINUTES * 60_000);
+  const finaleStart = new Date(troostEnd.getTime() + (event.schedule.pauzeBetweenFinalesMinutes ?? 0) * 60_000);
+  return {
+    troostfinale: { startsAt: finales.startsAt, endsAt: troostEnd },
+    groteFinale: { startsAt: finaleStart, endsAt: new Date(finaleStart.getTime() + FINALE_MATCH_MINUTES * 60_000) },
+  };
+}
+
+/** Clock window of one knock-out match: its round's phase window, or its own half of a split Finales window. */
+export function knockoutMatchWindow(
+  event: PadelEvent,
+  windows: PhaseWindow[],
+  phase: MatchPhase,
+  roundNumber: number
+): { startsAt: Date; endsAt: Date | null } | null {
+  const split = roundNumber === 3 ? finalesSubWindows(event, windows) : null;
+  if (split && phase === "troostfinale") return split.troostfinale;
+  if (split && phase === "grote_finale") return split.groteFinale;
+  return windows.find((w) => w.status === `finale_ronde_${roundNumber}`) ?? null;
 }
 
 /** Estimated wall-clock window for a single poule round, given when the poulefase itself starts. */
@@ -191,10 +237,17 @@ export function phaseIndicatorData(event: PadelEvent, pouleRoundsCount: number, 
   // once the admin advances early/late — fmtCountdown floors at 0:00 rather
   // than going negative, so a round running over just reads "time's up"
   // instead of something nonsensical.
+  // Troostfinale en finale na elkaar: tel af naar het eind van de wedstrijd die nu speelt.
+  const finalesSplit = event.status === "finale_ronde_3" ? finalesSubWindows(event, windows) : null;
+  const inTroostfinale = finalesSplit ? now.getTime() < finalesSplit.troostfinale.endsAt.getTime() : false;
   const countdownWindow =
     event.status === "poulefase"
       ? pouleRoundWindow(current.startsAt, event.currentPouleRound, event.schedule.pouleChangeoverMinutes)
-      : current;
+      : finalesSplit
+        ? inTroostfinale
+          ? finalesSplit.troostfinale
+          : finalesSplit.groteFinale
+        : current;
 
   let countdownText: string | undefined;
   let progress: number | undefined;
@@ -215,7 +268,11 @@ export function phaseIndicatorData(event: PadelEvent, pouleRoundsCount: number, 
   const subLabel =
     event.status === "poulefase"
       ? `Ronde ${event.currentPouleRound} van ${pouleRoundsCount}`
-      : meta.isPauze
+      : finalesSplit
+        ? inTroostfinale
+          ? "troostfinale"
+          : "grote finale"
+        : meta.isPauze
         ? "even bijkomen"
         : meta.isCeremony
           ? "banen zijn vrij"
@@ -229,7 +286,9 @@ export function phaseIndicatorData(event: PadelEvent, pouleRoundsCount: number, 
   const nextLine =
     event.status === "poulefase" && event.currentPouleRound < pouleRoundsCount
       ? `${event.schedule.pouleChangeoverMinutes} minuten pauze om te wisselen, dan ronde ${event.currentPouleRound + 1}.`
-      : nextPhaseLine;
+      : finalesSplit && inTroostfinale
+        ? `Daarna de grote finale, om ${fmtTime(finalesSplit.groteFinale.startsAt)}.`
+        : nextPhaseLine;
 
   return { phaseLabel: meta.label, subLabel, timeWindowText, nextLine, kind, countdownText, progress, countdownStartsAt, countdownEndsAt };
 }

@@ -32,6 +32,10 @@ export interface ScheduleConfig {
   pauzeAfterKwartfinaleMinutes: number;
   /** The "Pauze" before de grote finale starts, right after halve finales end. */
   pauzeAfterHalveFinaleMinutes: number;
+  /** null = troostfinale en grote finale tegelijk. Een getal (ook 0) = na
+   *  elkaar binnen de Finales-fase: eerst de troostfinale, dan zoveel minuten
+   *  pauze, dan de grote finale. */
+  pauzeBetweenFinalesMinutes: number | null;
 }
 
 export interface PadelEvent {

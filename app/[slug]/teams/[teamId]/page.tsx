@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { repo } from "@/lib/data";
 import { groupStandingsByPoule } from "@/lib/standings";
 import { top8RankingFromMatches } from "@/lib/ranking-from-matches";
-import { computeSchedule, fmtTime, pouleRoundWindow } from "@/lib/schedule";
+import { computeSchedule, finalesSubWindows, fmtTime, pouleRoundWindow } from "@/lib/schedule";
 import { generatePouleSchedule } from "@/lib/poule-scheduler";
 import { buildMatchVideoRows } from "@/lib/match-video";
 import { buildTeamSlugMap, resolveTeamBySlugOrId } from "@/lib/team-slug";
@@ -63,6 +63,7 @@ export default async function TeamDetailPage({ params }: { params: { slug: strin
       pouleStartsAt: pouleWindow.startsAt,
       pouleChangeoverMinutes: event.schedule.pouleChangeoverMinutes,
       windows,
+      finalesSplit: finalesSubWindows(event, windows),
       perspectiveTeamId: team.id,
     }
   );

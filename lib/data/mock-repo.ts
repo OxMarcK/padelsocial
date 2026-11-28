@@ -145,6 +145,7 @@ export const mockRepo: DataRepo = {
         pauzeAfterPoulefaseMinutes: 5,
         pauzeAfterKwartfinaleMinutes: 3,
         pauzeAfterHalveFinaleMinutes: 3,
+        pauzeBetweenFinalesMinutes: null,
       },
       currentPouleRound: 1,
       hidden: input.hidden ?? false,
@@ -169,6 +170,8 @@ export const mockRepo: DataRepo = {
         pauzeAfterPoulefaseMinutes: patch.pauzeAfterPoulefaseMinutes ?? event.schedule.pauzeAfterPoulefaseMinutes,
         pauzeAfterKwartfinaleMinutes: patch.pauzeAfterKwartfinaleMinutes ?? event.schedule.pauzeAfterKwartfinaleMinutes,
         pauzeAfterHalveFinaleMinutes: patch.pauzeAfterHalveFinaleMinutes ?? event.schedule.pauzeAfterHalveFinaleMinutes,
+        pauzeBetweenFinalesMinutes:
+          patch.pauzeBetweenFinalesMinutes !== undefined ? patch.pauzeBetweenFinalesMinutes : event.schedule.pauzeBetweenFinalesMinutes,
       },
     };
     store.events.set(id, updated);
