@@ -13,7 +13,8 @@ import { Section } from "@/components/admin/section";
 import { Top8Editor } from "@/components/admin/top8-editor";
 import { PhaseTimeline } from "@/components/mint/phase-timeline";
 import { LiveCountdownText } from "@/components/mint/live-countdown";
-import { advancePhase, advancePouleRound, recomputePlacements, recordScore, regressPhase } from "./actions";
+import { pouleMatchesInSync } from "@/lib/poule-sync";
+import { advancePhase, advancePouleRound, recomputePlacements, recordScore, regeneratePouleMatches, regressPhase } from "./actions";
 
 /** The Scores / control-room view — stepper, phase card, and whatever needs scoring
  * right now. This is the default route (/admin/e/[id]) since it's what an admin looks
@@ -52,6 +53,10 @@ export default async function AdminEventScoresPage({
 
   const windows = computeSchedule(event, schedulePreview?.roundsCount || event.currentPouleRound || 1);
   const indicator = phaseIndicatorData(event, schedulePreview?.roundsCount || event.currentPouleRound || 1);
+
+  const pouleOutOfSync =
+    schedulePreview !== null && pouleMatches.length > 0 && !pouleMatchesInSync(pouleMatches, schedulePreview.matches);
+  const scoredPouleMatches = pouleMatches.filter((m) => m.scoreA !== null || m.scoreB !== null).length;
 
   const currentRoundMatches = pouleMatches.filter((m) => m.roundNumber === event.currentPouleRound);
   const missingScores = currentRoundMatches.filter((m) => m.scoreA === null || m.scoreB === null).length;
@@ -166,6 +171,28 @@ export default async function AdminEventScoresPage({
           </div>
         ) : null}
       </div>
+
+      {pouleOutOfSync && (event.status === "draft" || event.status === "poulefase") ? (
+        <Section title="Wedstrijden kloppen niet met het schema" subtitle={`Schema gaat uit van ${event.courts} banen`}>
+          <p className="text-sm text-mint-ink-muted">
+            De opgeslagen poulewedstrijden wijken af van het publieke schema (andere banen, andere paringen of dubbel).
+            Genereer ze opnieuw, dan zie je hier precies wat spelers op het schema zien.
+            {scoredPouleMatches > 0
+              ? ` Let op: er ${scoredPouleMatches === 1 ? "is al 1 wedstrijd gescoord; die score gaat" : `zijn al ${scoredPouleMatches} wedstrijden gescoord; die scores gaan`} verloren.`
+              : ""}
+          </p>
+          <ConfirmButton
+            label="Wedstrijden opnieuw genereren"
+            confirmText={
+              scoredPouleMatches > 0
+                ? `Alle poulewedstrijden opnieuw maken? ${scoredPouleMatches} ingevulde score${scoredPouleMatches === 1 ? "" : "s"} ga${scoredPouleMatches === 1 ? "at" : "an"} verloren.`
+                : "Alle poulewedstrijden opnieuw maken volgens het schema? Er zijn nog geen scores ingevuld."
+            }
+            action={regeneratePouleMatches.bind(null, event.id)}
+            successMessage="Wedstrijden opnieuw gegenereerd."
+          />
+        </Section>
+      ) : null}
 
       {meta.showCourts && event.status === "poulefase" && pouleMatches.length > 0 ? (
         <Section title="Scores invoeren" subtitle={`Ronde ${viewedRound} van ${pouleRoundsCount}`}>
