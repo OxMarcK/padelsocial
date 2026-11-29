@@ -70,16 +70,25 @@ export async function updateEventDetails(eventId: string, formData: FormData) {
   }
 
   const hidden = formData.get("hidden") === "on";
+  const courts = Number(formData.get("courts") ?? 5);
   await repo.updateEvent(eventId, {
     slug: requestedSlug,
     name: String(formData.get("name") ?? ""),
     date: String(formData.get("date") ?? ""),
     startTime: String(formData.get("startTime") ?? ""),
     location: String(formData.get("location") ?? ""),
-    courts: Number(formData.get("courts") ?? 5),
+    courts,
     // Only sent when it changes, so saving keeps working before migration 0012 has run.
     ...(hidden !== event?.hidden ? { hidden } : {}),
   });
+  // The public pages recompute the poule schedule from "Aantal banen", the admin
+  // scores the stored rows. Keep them the same: regenerate when the banen change
+  // and nothing is scored yet (with scores the admin gets a warning instead).
+  if (event && courts !== event.courts) {
+    const pouleMatches = (await repo.listMatches(eventId)).filter((m) => m.phase === "poule");
+    const anyScored = pouleMatches.some((m) => m.scoreA !== null || m.scoreB !== null);
+    if (pouleMatches.length > 0 && !anyScored) await repo.publishPouleMatches(eventId);
+  }
   revalidatePath(path(eventId));
   revalidatePath("/");
   if (event && event.slug !== requestedSlug) {
@@ -251,6 +260,14 @@ export async function publishPouleMatches(eventId: string) {
     await repo.publishPouleMatches(eventId);
     revalidatePath(path(eventId));
   });
+}
+
+/** Same as publishPouleMatches, but throws instead of returning the error, for
+ * ConfirmButton (the out-of-sync warning on the scores page). */
+export async function regeneratePouleMatches(eventId: string) {
+  await requireAdmin();
+  await repo.publishPouleMatches(eventId);
+  revalidatePath(path(eventId));
 }
 
 export async function updatePoints(eventId: string, formData: FormData) {
