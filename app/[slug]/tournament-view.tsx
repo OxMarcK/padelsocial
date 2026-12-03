@@ -270,6 +270,7 @@ async function ResultsView({
     pouleChangeoverMinutes: event.schedule.pouleChangeoverMinutes,
     windows,
     finalesSplit: finalesSubWindows(event, windows),
+    includeWithoutVideo: true,
   });
 
   return (

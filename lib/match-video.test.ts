@@ -41,3 +41,24 @@ describe("buildMatchVideoRows", () => {
     expect(row?.accent).toBeNull();
   });
 });
+
+describe("buildMatchVideoRows zonder video", () => {
+  const noVideo: Match = { ...match, id: "m2", videoUrl: null };
+
+  it("laat wedstrijden zonder video standaard weg", () => {
+    expect(buildMatchVideoRows([match, noVideo], options).map((r) => r.id)).toEqual(["m1"]);
+  });
+
+  it("toont ze met includeWithoutVideo, met videoUrl null", () => {
+    const rows = buildMatchVideoRows([match, noVideo], { ...options, includeWithoutVideo: true });
+    expect(rows.map((r) => [r.id, r.videoUrl])).toEqual([
+      ["m1", "https://example.com/v"],
+      ["m2", null],
+    ]);
+  });
+
+  it("laat ongespeelde wedstrijden altijd weg", () => {
+    const unplayed: Match = { ...noVideo, id: "m3", scoreA: null, scoreB: null };
+    expect(buildMatchVideoRows([unplayed], { ...options, includeWithoutVideo: true })).toEqual([]);
+  });
+});

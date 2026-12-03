@@ -65,6 +65,7 @@ export default async function TeamDetailPage({ params }: { params: { slug: strin
       windows,
       finalesSplit: finalesSubWindows(event, windows),
       perspectiveTeamId: team.id,
+      includeWithoutVideo: event.status === "finished",
     }
   );
 

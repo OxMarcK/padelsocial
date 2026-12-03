@@ -4,7 +4,8 @@ import { fmtTime, pouleRoundWindow } from "./schedule";
 
 export interface MatchVideoRow {
   id: string;
-  videoUrl: string;
+  /** null = gespeeld maar (nog) geen video gekoppeld; alleen met `includeWithoutVideo`. */
+  videoUrl: string | null;
   eyebrow: string;
   /** Always "{teamA} vs {teamB}" — used both as the visible title and the link's accessible name. */
   title: string;
@@ -31,8 +32,10 @@ const PHASE_SORT_ORDER: Record<MatchPhase, number> = {
 
 /**
  * Builds display-ready rows for the "video's terugkijken" list shared by the
- * team card and the eindstand page. Only matches with a video actually
- * attached are included — nothing to play otherwise.
+ * team card and the eindstand page. By default only matches with a video
+ * attached are included. With `includeWithoutVideo` (event afgerond) every
+ * scored match gets a row, and one without video shows "Geen video
+ * beschikbaar" — same as the weekly sessions' court videos.
  */
 export function buildMatchVideoRows(
   matches: Match[],
@@ -48,13 +51,15 @@ export function buildMatchVideoRows(
     finalesSplit?: ReturnType<typeof finalesSubWindows>;
     /** Given, the accent (W/V/G) is judged from this team's side. Score stays in title order ("A vs B" → "scoreA-scoreB"). */
     perspectiveTeamId?: string;
+    /** Also list scored matches without a video (shown as "Geen video beschikbaar"). Use once the event is finished. */
+    includeWithoutVideo?: boolean;
   }
 ): MatchVideoRow[] {
-  const { teamNameById, pouleStartsAt, pouleChangeoverMinutes, windows, finalesSplit, perspectiveTeamId } = options;
+  const { teamNameById, pouleStartsAt, pouleChangeoverMinutes, windows, finalesSplit, perspectiveTeamId, includeWithoutVideo } = options;
 
   return matches
-    .filter((m): m is Match & { videoUrl: string; teamAId: string; teamBId: string; scoreA: number; scoreB: number } =>
-      Boolean(m.videoUrl && m.teamAId && m.teamBId && m.scoreA !== null && m.scoreB !== null)
+    .filter((m): m is Match & { teamAId: string; teamBId: string; scoreA: number; scoreB: number } =>
+      Boolean((m.videoUrl || includeWithoutVideo) && m.teamAId && m.teamBId && m.scoreA !== null && m.scoreB !== null)
     )
     .sort((a, b) => PHASE_SORT_ORDER[a.phase] - PHASE_SORT_ORDER[b.phase] || a.roundNumber - b.roundNumber || a.courtNumber - b.courtNumber)
     .map((m) => {
@@ -85,7 +90,7 @@ export function buildMatchVideoRows(
 
       return {
         id: m.id,
-        videoUrl: m.videoUrl,
+        videoUrl: m.videoUrl || null,
         eyebrow,
         title: `${teamAName} vs ${teamBName}`,
         subtitle,

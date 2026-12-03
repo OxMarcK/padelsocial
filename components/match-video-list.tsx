@@ -40,7 +40,7 @@ export function MatchVideoSection({ title, rows }: { title: string; rows: MatchV
 function MatchVideoCard({ row }: { row: MatchVideoRow }) {
   return (
     <a
-      href={row.videoUrl}
+      href={row.videoUrl ?? undefined}
       target="_blank"
       rel="noreferrer"
       title={row.title}
